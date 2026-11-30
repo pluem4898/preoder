@@ -548,6 +548,8 @@ function bindEvents() {
 // ==========================================
 // 5. SLIP UPLOAD & PROCESSING
 // ==========================================
+// Draft for preorder close: retain existing payment records, disable only new slip attachments.
+function isSlipUploadEnabled() { return ORDER_UI_POLICY.paymentsOpen; }
 const LOCKED_PAYMENT_STATUSES = new Set(['ผ่าน', 'ผ่านแล้ว', 'ชำระแล้ว', 'ชำระเงินแล้ว', 'ชำระเงินสำเร็จ', 'ตรวจสอบแล้ว', 'อนุมัติแล้ว', 'กำลังผลิต', 'พร้อมรับ', 'จัดส่งแล้ว', 'เสร็จสิ้น']);
 function isSlipUploadLocked(status) {
   return LOCKED_PAYMENT_STATUSES.has(String(status || '').replace(/\s+/g, '').trim());
@@ -593,7 +595,7 @@ function initSlipUploadEvents() {
     });
   }
 
-  const chooseSlip = () => DOM.inputSlipFile.click();
+  const chooseSlip = () => { if (isSlipUploadEnabled()) DOM.inputSlipFile.click(); };
   DOM.btnChangeSlip.addEventListener('click', chooseSlip);
   DOM.btnReplaceSavedSlip.addEventListener('click', chooseSlip);
 
@@ -736,12 +738,14 @@ function initJerseyDock() {
 // QR PROMPTPAY MODAL
 // ==========================================
 function initPaymentQrEvents() {
+  if (!ORDER_UI_POLICY.paymentsOpen) return;
   const dialog = DOM.qrPromptPayModal;
   const accountNumber = DOM.bankAccountNumber.textContent.trim();
   DOM.qrAccountNumber.textContent = accountNumber;
   DOM.qrAccountName.textContent = DOM.bankAccountName.textContent.trim();
 
   DOM.btnOpenQrModal.addEventListener('click', () => {
+    if (!ORDER_UI_POLICY.paymentsOpen) return;
     DOM.copyAccountStatus.textContent = '';
     dialog.showModal();
     dialog.scrollTop = 0;
@@ -752,6 +756,7 @@ function initPaymentQrEvents() {
   });
 
   DOM.btnCopyAccount.addEventListener('click', async () => {
+    if (!ORDER_UI_POLICY.paymentsOpen) return;
     try {
       await navigator.clipboard.writeText(accountNumber.replace(/-/g, ''));
       DOM.copyAccountStatus.textContent = 'คัดลอกเลขบัญชีแล้ว';
@@ -762,7 +767,7 @@ function initPaymentQrEvents() {
 }
 
 async function processSlipFile(file) {
-  if (AppState.isSubmitting) return;
+  if (!isSlipUploadEnabled() || AppState.isSubmitting) return;
   if (isSlipUploadLocked(AppState.existingRecord?.paymentStatus || AppState.orderStatus)) {
     showToast('ชำระเงินผ่านแล้ว แก้ข้อมูลเสื้อได้แต่เปลี่ยนสลิปไม่ได้', 'info');
     return;
@@ -864,16 +869,17 @@ function renderSlipPreview() {
   DOM.paymentAccountInfo.classList.toggle('hidden', locked);
   DOM.paymentCompleteInfo.classList.toggle('hidden', !locked);
   if (locked) DOM.paymentCompleteInfo.textContent = 'ชำระเงินผ่านแล้ว · แก้ไขข้อมูลเสื้อได้ แต่เปลี่ยนสลิปไม่ได้';
-  DOM.inputSlipFile.disabled = locked;
-  DOM.btnReplaceSavedSlip.disabled = locked;
-  DOM.btnChangeSlip.disabled = locked;
-  DOM.btnRemoveSlip.disabled = locked;
-  DOM.slipDropzone.classList.toggle('hidden', locked || hasPreview || hasSavedSlip);
+  const uploadLocked = !isSlipUploadEnabled() || locked;
+  DOM.inputSlipFile.disabled = uploadLocked;
+  DOM.btnReplaceSavedSlip.disabled = uploadLocked;
+  DOM.btnChangeSlip.disabled = uploadLocked;
+  DOM.btnRemoveSlip.disabled = uploadLocked;
+  DOM.slipDropzone.classList.toggle('hidden', uploadLocked || hasPreview || hasSavedSlip);
   DOM.savedSlipCard.classList.toggle('hidden', hasPreview || !hasSavedSlip);
-  DOM.btnReplaceSavedSlip.classList.toggle('hidden', locked);
+  DOM.btnReplaceSavedSlip.classList.toggle('hidden', uploadLocked);
   DOM.slipPreviewCard.classList.toggle('hidden', !hasPreview);
-  DOM.btnChangeSlip.classList.toggle('hidden', locked);
-  DOM.btnRemoveSlip.classList.toggle('hidden', locked || !AppState.slipChanged);
+  DOM.btnChangeSlip.classList.toggle('hidden', uploadLocked);
+  DOM.btnRemoveSlip.classList.toggle('hidden', uploadLocked || !AppState.slipChanged);
 
   if (hasPreview) {
     DOM.slipThumbnailImg.src = AppState.slipImage;
@@ -888,6 +894,7 @@ function renderSlipPreview() {
 }
 
 function showSlipLightbox() {
+  if (!ORDER_UI_POLICY.paymentsOpen) return;
   if (!AppState.slipImage) return;
   DOM.slipFullImg.src = AppState.slipImage;
   DOM.modalSlipLightbox.classList.remove('hidden');
@@ -970,6 +977,7 @@ function restoreSavedSlip(linkCode = '') {
 }
 
 async function loadSavedSlip(code, openFullImage) {
+  if (!ORDER_UI_POLICY.paymentsOpen) return;
   const record = AppState.existingRecord;
   if (!record?.slipAvailable || AppState.slipChanged || isPreparingSlip) return;
 
@@ -1565,6 +1573,11 @@ async function lookupStudentAndShowForm(studentNumber, room, slipCode = '', pref
       return;
     }
 
+    if (!ORDER_UI_POLICY.preordersOpen) {
+      DOM.studentLookupStatus.textContent = 'ปิดรับพรีออเดอร์แล้ว ไม่พบออเดอร์เดิมในคอลเลกชันนี้';
+      showToast(DOM.studentLookupStatus.textContent, 'info');
+      return;
+    }
     if (slipCode || (customer.type === 'student' && !NEW_STUDENT_NUMBER_PATTERN.test(studentNumber))) {
       DOM.studentLookupStatus.textContent = slipCode
         ? 'ไม่พบรายการจากลิงก์สลิป กรุณาติดต่อผู้ดูแล'
@@ -1672,7 +1685,7 @@ function resetToNewMode() {
   restoreSavedSlip();
   
   // Update button text
-  DOM.btnSubmitText.textContent = 'ยืนยันการสั่งจองและส่งสลิป';
+  DOM.btnSubmitText.textContent = (isSlipUploadEnabled() ? 'ยืนยันการสั่งจองและส่งสลิป' : 'ยืนยันการสั่งจอง');
   DOM.btnSubmitIcon.className = 'fa-solid fa-check mr-1.5';
   
   // Update live preview
@@ -1704,6 +1717,14 @@ function resetForm() {
 // 8. FORM SUBMISSION & GOOGLE SHEETS
 // ==========================================
 async function handleFormSubmit() {
+  if (!ORDER_UI_POLICY.canEdit()) {
+    showToast('สิ้นสุดระยะเวลาแก้ไขข้อมูลเสื้อแล้ว', 'info');
+    return;
+  }
+  if (!ORDER_UI_POLICY.preordersOpen && (AppState.mode !== 'edit' || !AppState.existingRecord?.orderId)) {
+    showToast('ปิดรับออเดอร์ใหม่แล้ว แก้ไขได้เฉพาะรายการเดิม', 'info');
+    return;
+  }
   if (AppState.isSubmitting) return;
   if (isPreparingSlip) {
     showToast('รอให้เตรียมรูปสลิปเสร็จก่อนกดบันทึก', 'info');
@@ -1808,7 +1829,7 @@ async function handleFormSubmit() {
 
   const nowStr = new Date().toLocaleString('th-TH');
   
-  const shouldSendSlip = AppState.slipChanged && Boolean(AppState.slipImage);
+  const shouldSendSlip = isSlipUploadEnabled() && AppState.slipChanged && Boolean(AppState.slipImage);
   const slipCode = shouldSendSlip ? AppState.newSlipCode :
     originalRecord ? readSlipCode(originalRecord.studentNumber, originalRecord.room) : '';
   const orderId = String(originalRecord?.orderId || AppState.pendingOrderId || createOrderId());
@@ -1846,8 +1867,8 @@ async function handleFormSubmit() {
     status: shouldSendSlip ? 'รอตรวจสอบสลิป' : AppState.orderStatus,
     slipImage: shouldSendSlip ? AppState.slipImage : null,
     slipCode: shouldSendSlip ? slipCode : '',
-    slipFileName: AppState.slipFileName || null,
-    slipUploadedAt: AppState.slipUploadedAt || (AppState.slipImage ? nowStr : null)
+    slipFileName: shouldSendSlip ? AppState.slipFileName || null : null,
+    slipUploadedAt: shouldSendSlip ? AppState.slipUploadedAt || nowStr : null
   };
   
   // Send a CORS-safelisted text/plain JSON body, then verify the saved row with GAS GET.
@@ -1904,7 +1925,7 @@ async function handleFormSubmit() {
     AppState.isSubmitting = false;
     orderActions.forEach(button => { button.disabled = false; });
     renderSlipPreview();
-    DOM.btnSubmitText.textContent = AppState.mode === 'edit' ? 'บันทึกการแก้ไขข้อมูล' : 'ยืนยันการสั่งจองและส่งสลิป';
+    DOM.btnSubmitText.textContent = AppState.mode === 'edit' ? 'บันทึกการแก้ไขข้อมูล' : (isSlipUploadEnabled() ? 'ยืนยันการสั่งจองและส่งสลิป' : 'ยืนยันการสั่งจอง');
   }
 
   if (slipCode && confirmedOrder.slipCodeMatches === true) rememberSlipCode(studentNumber, room, slipCode);

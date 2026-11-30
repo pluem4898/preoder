@@ -334,7 +334,8 @@ document.addEventListener('DOMContentLoaded', () => {
       edit.type = 'button';
       edit.className = 'customer-order-edit';
       edit.textContent = 'แก้ไขข้อมูล';
-      edit.disabled = !['ORIGINAL', 'FOOTBALL', 'VOLLEYBALL', 'BASKETBALL'].includes(order.category);
+      edit.disabled = !ORDER_UI_POLICY.canEdit() || !['ORIGINAL', 'FOOTBALL', 'VOLLEYBALL', 'BASKETBALL'].includes(order.category);
+      if (!ORDER_UI_POLICY.canEdit()) edit.textContent = 'สิ้นสุดการแก้ไข';
       if (edit.disabled) edit.title = 'คอลเลกชันนี้ยังไม่เปิดให้แก้ไขบนเว็บไซต์';
       else if (/ผ่าน|ชำระเงินแล้ว|ชำระเงินสำเร็จ|ตรวจสอบแล้ว|กำลังผลิต|พร้อมรับ|จัดส่งแล้ว|เสร็จสิ้น/.test(paymentStatus)) {
         edit.title = 'แก้ไขข้อมูลเสื้อได้ แต่ไม่สามารถเปลี่ยนสลิปที่ผ่านแล้ว';
@@ -391,7 +392,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (card.disabled) return;
         const existing = AppState.customerOrders.some(order => order.category === card.dataset.productCategory);
         const action = card.querySelector('[data-collection-action]');
-        if (action) action.textContent = existing ? 'CHECKORDER' : 'PREORDER';
+        if (action) action.textContent = ORDER_UI_POLICY.preordersOpen ? (existing ? 'CHECKORDER' : 'PREORDER') : (existing && ORDER_UI_POLICY.canEdit() ? 'แก้ไขข้อมูล' : 'ปิดรับแล้ว');
         card.classList.toggle('has-existing-order', existing);
       });
       renderCustomerOrders();
@@ -872,6 +873,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   async function openCollectionOrder(category) {
+      if (!ORDER_UI_POLICY.canEdit()) {
+        showToast('สิ้นสุดระยะเวลาแก้ไขข้อมูลเสื้อแล้ว ดูรายการเดิมได้ที่รถเข็น', 'info');
+        return;
+      }
       const card = document.querySelector(`[data-product-category="${category}"]`);
       if (!card || card.disabled) {
         showToast('คอลเลกชันนี้ยังไม่เปิดให้สั่งบนเว็บไซต์', 'error');

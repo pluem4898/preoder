@@ -1641,3 +1641,38 @@ body.storefront-order-view { --keyboard-inset: 0px; }
 @media (min-width: 1024px) {
   .order-studio-page .jersey-card-wrapper.is-basketball:not(.is-docked) { max-width: 265px; }
 }
+
+.preorder-closed-banner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; border: 1px solid #dfcbe7; border-radius: 22px; background: #fbf2fd; color: #6e4c78; }
+.preorder-closed-banner strong { display: block; font-size: 18px; }
+.preorder-closed-banner p { margin-top: 4px; font-family: 'Sarabun', sans-serif; font-size: 14px; line-height: 1.6; }
+.preorder-closed-banner button { flex-shrink: 0; min-height: 44px; padding: 9px 16px; border-radius: 999px; background: #6e4c78; color: white; font: 600 14px 'Sarabun', sans-serif; }
+body[data-storefront-page="identity"] .preorder-closed-banner { display: none; }
+.preorder-closed-notice { position: fixed; inset: 0; width: min(420px, calc(100vw - 28px), max(260px, calc((100dvh - 390px) * .8))); height: fit-content; max-width: none; max-height: calc(100dvh - 28px); margin: auto; padding: 0; border: 0; border-radius: 22px; overflow: auto; background: #fff8ff; color: #54365f; box-shadow: 0 24px 80px #24112c70; }
+.preorder-closed-notice::backdrop { background: #24112caa; backdrop-filter: blur(6px); }
+html:has(#preorderClosedNotice[open]), body:has(#preorderClosedNotice[open]) { overflow: hidden; }
+.preorder-closed-notice > img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: contain; background: #24112c; }
+.closed-notice-close { position: absolute; z-index: 1; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #ffffff80; border-radius: 50%; background: #fff; color: #54365f; font: 30px/1 sans-serif; box-shadow: 0 3px 12px #24112c40; }
+.closed-notice-copy { display: block; padding: 16px 20px 18px; text-align: center; font-family: 'Sarabun', sans-serif; background: #fff8ff; }
+.closed-notice-copy h2 { font-size: 21px; font-weight: 700; }
+.closed-notice-copy p { margin-top: 8px; font-size: 15px; line-height: 1.7; }
+.closed-notice-copy .closed-notice-help { color: #75647d; font-size: 14px; }
+.closed-notice-copy small { display: block; margin-top: 6px; font-size: 13px; color: #7d6c84; }
+.closed-notice-confirm { width: 100%; min-height: 44px; margin-top: 16px; border-radius: 14px; background: #6e4c78; color: white; font: 700 16px 'Sarabun', sans-serif; }
+.payments-closed-message { padding: 14px 16px; border: 1px solid #e7d9ed; border-radius: 16px; background: #faf4fc; color: #75647d; text-align: center; font: 600 14px/1.6 'Sarabun', sans-serif; }
+.payments-closed #slipUploadSection, .payments-closed #paymentAccountInfo, .payments-closed #qrPromptPayModal { display: none !important; }
+@media (max-width: 480px) { .preorder-closed-banner { align-items: flex-start; gap: 10px; padding: 14px; } .preorder-closed-banner button { padding: 9px 12px; } }
+
+.preorder-energy { position: relative; flex: 1; min-width: 0; height: 46px; display: grid; place-items: center; border: 2px solid #6e4c78; border-radius: 12px; background: #fff8ff; isolation: isolate; }
+.preorder-energy::after { content: ''; position: absolute; right: -6px; width: 5px; height: 18px; border-radius: 0 4px 4px 0; background: #6e4c78; }
+.preorder-energy-track { position: absolute; inset: 4px; overflow: hidden; border-radius: 7px; z-index: -1; background: #f0e3f5; }
+.preorder-energy-fill { display: block; height: 100%; width: var(--energy-remaining, 0%); background: linear-gradient(90deg, #a875ba, #e7b1f3); transition: width 1s linear; }
+.preorder-energy strong { font: 700 clamp(14px, 3.5vw, 18px)/1 'Sarabun', sans-serif; color: #573561; font-variant-numeric: tabular-nums; }
+.preorder-energy.is-ended { border-color: #b5a5bc; }
+.preorder-energy.is-ended::after { background: #b5a5bc; }
+.preorder-countdown { display: flex; align-items: flex-start; justify-content: center; gap: 7px; margin: 12px 0 14px; font-variant-numeric: tabular-nums; }
+.preorder-countdown > div { flex: 0 1 76px; }
+.preorder-countdown b { display: block; padding: 8px 4px; border: 1px solid #dfc7e8; border-radius: 12px; background: #f2e3f8; color: #6e4c78; font: 800 clamp(25px, 6vw, 34px)/1.1 'Outfit', sans-serif; }
+.preorder-countdown span { display: block; margin-top: 4px; color: #85718e; font-size: 11px; }
+.preorder-countdown i { margin-top: 9px; color: #9b77aa; font: 700 25px/1 sans-serif; }
+.preorder-countdown.is-ended { opacity: .55; }
+@media (prefers-reduced-motion: reduce) { .preorder-energy-fill { transition: none; } }
